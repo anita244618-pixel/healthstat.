@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HEALTHSTAT Indonesia | Kelompok 3</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--biru:#173b72;--biru2:#2563c7;--bg:#f2f6fc;--teks:#1d2b42;--abu:#64748b;--garis:#e2e8f0;--putih:#fff;--hijau:#159b78}
+body{font-family:Arial,sans-serif;background:var(--bg);color:var(--teks)}
+header{background:linear-gradient(120deg,#102d59,#2868bd);color:white;padding:25px 5%;display:flex;justify-content:space-between;align-items:center;gap:20px}
+header h1{font-size:25px;margin-bottom:7px}header p{font-size:13px;color:#dbeafe}
+.logo{font-size:28px;font-weight:bold;border:2px solid #ffffff80;border-radius:12px;padding:10px 14px}
+nav{background:#fff;padding:0 5%;display:flex;gap:5px;overflow-x:auto;border-bottom:1px solid var(--garis);position:sticky;top:0;z-index:5}
+nav button{border:0;background:white;padding:17px 15px;color:#52647d;font-weight:bold;white-space:nowrap;cursor:pointer;border-bottom:3px solid transparent}
+nav button.aktif,nav button:hover{color:var(--biru2);border-color:var(--biru2)}
+.container{max-width:1250px;margin:25px auto;padding:0 20px}
+.hero{background:linear-gradient(100deg,#e5f0ff,#f8fbff);border:1px solid #d7e6fb;border-radius:15px;padding:23px;margin-bottom:20px}
+.hero h2{font-size:22px;color:var(--biru);margin-bottom:8px}.hero p{font-size:13px;line-height:1.7;color:#53657d}
+.filter{display:flex;gap:12px;flex-wrap:wrap;background:white;border:1px solid var(--garis);border-radius:12px;padding:15px;margin-bottom:22px;align-items:end}
+label{display:block;font-size:12px;color:var(--abu);font-weight:bold;margin-bottom:6px}
+select,input{padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:white;min-width:150px;font-size:13px}
+.tombol{border:0;background:var(--biru2);color:white;padding:11px 16px;border-radius:8px;font-weight:bold;cursor:pointer}
+.tombol:hover{background:#174b9c}.tombol.sekunder{background:#e8f0fc;color:var(--biru)}
+.judul{margin:25px 0 13px}.judul small{color:var(--biru2);font-weight:bold;letter-spacing:1.4px;font-size:10px}.judul h2{font-size:21px;margin-top:5px}
+.statistik{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}
+.kartu,.panel{background:white;border:1px solid var(--garis);border-radius:13px;padding:19px;box-shadow:0 3px 12px #0f2d5010}
+.kartu h3{font-size:12px;color:var(--abu);font-weight:normal}.kartu h2{font-size:27px;color:var(--biru2);margin:12px 0 5px}.kartu p{font-size:10px;color:#94a3b8}
+.konten{display:grid;grid-template-columns:1.4fr 1fr;gap:15px;margin-top:15px}.panel h3{font-size:15px;margin-bottom:8px}.panel>p{font-size:11px;color:var(--abu);line-height:1.6}
+.canvas-wrap{height:280px;margin-top:15px}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}
+th,td{padding:11px 9px;border-bottom:1px solid var(--garis);text-align:left}
+th{background:#edf4ff;color:#284b7d}td{color:#40516a}
+.table-wrap{overflow-x:auto}.kosong{text-align:center;padding:28px;color:#8492a6}
+.notice{background:#fff8e8;border:1px solid #f2d99d;border-radius:10px;padding:14px;color:#765a19;font-size:12px;line-height:1.6;margin:12px 0}
+.sembunyi{display:none!important}.halaman{display:none}.halaman.aktif{display:block}
+.form-admin{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:15px}.form-admin input,.form-admin select{width:100%}
+footer{margin-top:35px;background:#102d59;color:#dbeafe;padding:22px 5%;font-size:11px;line-height:1.8}
+footer strong{font-size:13px;color:white}
+.status{font-size:11px;padding:7px 10px;border-radius:20px;background:#fff;color:#72561c;white-space:nowrap}
+@media(max-width:850px){.statistik{grid-template-columns:repeat(2,1fr)}.konten{grid-template-columns:1fr}}
+@media(max-width:550px){header{padding:20px;align-items:flex-start}header h1{font-size:19px}.logo{font-size:20px}.container{padding:0 12px}.statistik{grid-template-columns:1fr 1fr}.kartu{padding:14px}.kartu h2{font-size:22px}.form-admin{grid-template-columns:1fr}.filter>div{width:100%}select,input{width:100%}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>HEALTHSTAT INDONESIA</h1><p>Sistem Informasi Statistik Kesehatan Nasional</p><p>Kelompok 3 • Anita, Nurhaliza, Merianti Kasemba • Statistika A 2025</p></div>
+ <div class="logo">H+</div>
+</header>
+<nav>
+ <button class="aktif" onclick="bukaHalaman('dashboard',this)">▦ Dashboard</button>
+ <button onclick="bukaHalaman('penyakit',this)">✚ Penyakit</button>
+ <button onclick="bukaHalaman('fasilitas',this)">⌂ Fasilitas</button>
+ <button onclick="bukaHalaman('gizi',this)">♡ Gizi</button>
+ <button onclick="bukaHalaman('analisis',this)">▤ Analisis</button>
+ <button onclick="bukaHalaman('admin',this)">⚙ Admin</button>
+</nav>
+<main class="container">
+ <section class="hero">
+  <h2>Data kesehatan untuk Indonesia yang lebih baik.</h2>
+  <p>HEALTHSTAT menyajikan informasi statistik penyakit, fasilitas kesehatan, gizi, dan indikator kesehatan masyarakat. Data ditampilkan berdasarkan sumber resmi dan metadata yang dapat ditelusuri.</p>
+ </section>
+ <section class="filter">
+  <div><label>Tahun Data</label><select id="tahun"><option value="2025">2025</option><option value="2024">2024</option><option value="2023">2023</option></select></div>
+  <div><label>Provinsi</label><select id="provinsi"><option value="">Seluruh Indonesia</option></select></div>
+  <div><label>Kategori</label><select id="kategori"><option value="">Semua kategori</option><option value="penyakit">Penyakit</option><option value="fasilitas">Fasilitas</option><option value="gizi">Gizi</option></select></div>
+  <button class="tombol" onclick="terapkanFilter()">Terapkan Filter</button>
+  <span class="status" id="statusKoneksi">Mode lokal • Supabase belum diatur</span>
+ </section>
+
+ <section id="dashboard" class="halaman aktif">
+  <div class="judul"><small>RINGKASAN NASIONAL</small><h2>Dashboard Statistik Kesehatan</h2></div>
+  <div class="statistik">
+   <div class="kartu"><h3>Jumlah Catatan Data</h3><h2 id="jumlahData">0</h2><p>Data sesuai filter aktif</p></div>
+   <div class="kartu"><h3>Provinsi Tercakup</h3><h2 id="jumlahProvinsi">0</h2><p>Wilayah dalam dataset</p></div>
+   <div class="kartu"><h3>Indikator Kesehatan</h3><h2 id="jumlahIndikator">0</h2><p>Indikator berbeda</p></div>
+   <div class="kartu"><h3>Tahun Data</h3><h2 id="tahunAktif">2025</h2><p>Periode pilihan</p></div>
+  </div>
+  <div class="konten">
+   <div class="panel"><h3>Perbandingan Nilai per Provinsi</h3><p>Grafik akan tampil setelah dataset resmi dimasukkan.</p><div class="canvas-wrap"><canvas id="grafikProvinsi"></canvas></div></div>
+   <div class="panel"><h3>Jumlah Catatan per Kategori</h3><p>Komposisi data yang telah tersedia.</p><div class="canvas-wrap"><canvas id="grafikKategori"></canvas></div></div>
+  </div>
+  <div class="panel" style="margin-top:15px"><h3>Catatan Sumber Data</h3><p>Prioritas sumber: Badan Pusat Statistik (BPS), Kementerian Kesehatan RI, dan SATUSEHAT Data. Setiap nilai harus disertai tahun data, satuan, definisi indikator, serta URL sumber.</p></div>
+ </section>
+
+ <section id="penyakit" class="halaman">
+  <div class="judul"><small>INDIKATOR MORBIDITAS</small><h2>Statistik Penyakit</h2></div>
+  <div class="panel"><div class="table-wrap"><table><thead><tr><th>Provinsi</th><th>Indikator</th><th>Nilai</th><th>Satuan</th><th>Tahun</th><th>Sumber</th></tr></thead><tbody id="tabelPenyakit"></tbody></table></div></div>
+ </section>
+ <section id="fasilitas" class="halaman">
+  <div class="judul"><small>INFRASTRUKTUR KESEHATAN</small><h2>Fasilitas Kesehatan</h2></div>
+  <div class="panel"><div class="table-wrap"><table><thead><tr><th>Provinsi</th><th>Jenis Fasilitas</th><th>Jumlah</th><th>Tahun</th><th>Sumber</th></tr></thead><tbody id="tabelFasilitas"></tbody></table></div></div>
+ </section>
+ <section id="gizi" class="halaman">
+  <div class="judul"><small>KESEHATAN MASYARAKAT</small><h2>Gizi dan Imunisasi</h2></div>
+  <div class="notice"><b>Catatan penting:</b> data gizi dan imunisasi hanya akan ditampilkan setelah sumber, kelompok umur, definisi, denominator, dan tahun pengukuran diverifikasi. Tidak ada angka perkiraan yang ditampilkan sebagai data resmi.</div>
+  <div class="panel"><div class="table-wrap"><table><thead><tr><th>Provinsi</th><th>Indikator</th><th>Nilai</th><th>Satuan</th><th>Tahun</th><th>Sumber</th></tr></thead><tbody id="tabelGizi"></tbody></table></div></div>
+ </section>
+ <section id="analisis" class="halaman">
+  <div class="judul"><small>RINGKASAN PERHITUNGAN</small><h2>Analisis Statistik</h2></div>
+  <div class="statistik">
+   <div class="kartu"><h3>Rata-rata indikator</h3><h2 id="rataRata">—</h2><p>Hanya indikator terpilih dengan satuan sama</p></div>
+   <div class="kartu"><h3>Nilai maksimum</h3><h2 id="maksimum">—</h2><p id="provMaks">Belum tersedia</p></div>
+   <div class="kartu"><h3>Nilai minimum</h3><h2 id="minimum">—</h2><p id="provMin">Belum tersedia</p></div>
+   <div class="kartu"><h3>Jumlah observasi</h3><h2 id="observasi">0</h2><p>Data valid untuk analisis</p></div>
+  </div>
+  <div class="panel" style="margin-top:15px"><h3>Metode Perhitungan</h3><p>Rata-rata = jumlah seluruh nilai dibagi banyak observasi. Nilai maksimum dan minimum dihitung dari indikator yang sama. Jangan membandingkan angka dengan satuan, definisi, denominator, atau periode berbeda.</p></div>
+ </section>
+ <section id="admin" class="halaman">
+  <div class="judul"><small>PENGELOLAAN DATA</small><h2>Administrator HEALTHSTAT</h2></div>
+  <div class="notice">Hubungkan project Supabase milik kelompok untuk mengaktifkan login dan penyimpanan online. Jangan pernah menaruh service_role key di dalam kode website.</div>
+  <div class="panel">
+   <h3>Konfigurasi koneksi Supabase</h3>
+   <div class="form-admin">
+    <div><label>Project URL</label><input id="supabaseUrl" placeholder="https://project-id.supabase.co"></div>
+    <div><label>Anon / Publishable Key</label><input id="supabaseKey" placeholder="Supabase public anon key"></div>
+   </div>
+   <button class="tombol" style="margin-top:14px" onclick="sambungkanSupabase()">Hubungkan Database</button>
+   <p id="pesanAdmin" style="margin-top:12px;color:#64748b;font-size:12px">Belum terhubung.</p>
+  </div>
+  <div class="panel" style="margin-top:15px">
+   <h3>Login Administrator</h3>
+   <div class="form-admin">
+    <div><label>Email admin</label><input id="emailAdmin" type="email" placeholder="email admin"></div>
+    <div><label>Password</label><input id="passwordAdmin" type="password" placeholder="password"></div>
+   </div>
+   <button class="tombol" style="margin-top:14px" onclick="loginAdmin()">Login</button>
+   <button class="tombol sekunder" style="margin-top:14px" onclick="logoutAdmin()">Logout</button>
+  </div>
+  <div class="panel" style="margin-top:15px">
+   <h3>Tambah Data Statistik</h3>
+   <div class="form-admin">
+    <div><label>Nama Provinsi</label><input id="inputProvinsi" placeholder="Nama provinsi"></div>
+    <div><label>Kategori</label><select id="inputKategori"><option value="penyakit">Penyakit</option><option value="fasilitas">Fasilitas</option><option value="gizi">Gizi</option></select></div>
+    <div><label>Nama Indikator</label><input id="inputIndikator" placeholder="Nama indikator"></div>
+    <div><label>Nilai</label><input id="inputNilai" type="number" step="any"></div>
+    <div><label>Satuan</label><input id="inputSatuan" placeholder="Misalnya jumlah kasus"></div>
+    <div><label>Tahun Data</label><input id="inputTahun" type="number" value="2025"></div>
+    <div><label>Nama Sumber</label><input id="inputSumber" placeholder="Nama lembaga/publikasi"></div>
+    <div><label>URL Sumber</label><input id="inputUrl" type="url" placeholder="https://..."></div>
+   </div>
+   <button class="tombol" style="margin-top:14px" onclick="simpanData()">Simpan Data</button>
+   <p style="font-size:11px;color:#718096;margin-top:10px">Fitur penyimpanan membutuhkan tabel database dan kebijakan akses admin di Supabase.</p>
+  </div>
+ </section>
+</main>
+<footer><strong>HEALTHSTAT INDONESIA</strong><br>Kelompok 3: Anita, Nurhaliza, Merianti Kasemba • Statistika A 2025<br>Website informasi statistik, bukan sarana diagnosis medis. Sumber dan definisi data wajib dicantumkan.</footer>
+
+<script>
+// =====================================================
+// HEALTHSTAT INDONESIA - KELOMPOK 3
+// Data awal sengaja kosong: masukkan data dari publikasi resmi.
+// =====================================================
+let dataKesehatan = [];
+let supabaseClient = null;
+let userAdmin = null;
+let chartProvinsi = null;
+let chartKategori = null;
+
+function bukaHalaman(id,tombol){
+ document.querySelectorAll('.halaman').forEach(x=>x.classList.remove('aktif'));
+ document.getElementById(id).classList.add('aktif');
+ document.querySelectorAll('nav button').forEach(x=>x.classList.remove('aktif'));
+ tombol.classList.add('aktif');
+}
+function terapkanFilter(){
+ let tahun = Number(document.getElementById('tahun').value);
+ let prov = document.getElementById('provinsi').value;
+ let kat = document.getElementById('kategori').value;
+ let hasil = dataKesehatan.filter(d=>d.tahun===tahun && (!prov || d.provinsi===prov) && (!kat || d.kategori===kat));
+ tampilkanDashboard(hasil,tahun);
+}
+function tampilkanDashboard(data,tahun){
+ document.getElementById('jumlahData').textContent=data.length;
+ document.getElementById('jumlahProvinsi').textContent=new Set(data.map(d=>d.provinsi)).size;
+ document.getElementById('jumlahIndikator').textContent=new Set(data.map(d=>d.indikator)).size;
+ document.getElementById('tahunAktif').textContent=tahun;
+ tampilkanTabel('penyakit',data,'tabelPenyakit');
+ tampilkanTabel('fasilitas',data,'tabelFasilitas');
+ tampilkanTabel('gizi',data,'tabelGizi');
+ hitungAnalisis(data);
+ buatGrafik(data);
+}
+function tampilkanTabel(kategori,data,id){
+ let rows=data.filter(d=>d.kategori===kategori);
+ let tbody=document.getElementById(id);
+ if(rows.length===0){tbody.innerHTML="<tr><td colspan='6' class='kosong'>Belum ada dataset resmi yang dimasukkan.</td></tr>";return;}
+ tbody.innerHTML="";
+ for(let i=0;i<rows.length;i++){
+  let d=rows[i];
+  tbody.innerHTML += "<tr><td>"+aman(d.provinsi)+"</td><td>"+aman(d.indikator)+"</td><td>"+Number(d.nilai).toLocaleString('id-ID')+"</td><td>"+aman(d.satuan)+"</td><td>"+d.tahun+"</td><td><a href='"+aman(d.url)+"' target='_blank' rel='noopener'>"+aman(d.sumber)+"</a></td></tr>";
+ }
+}
+function hitungAnalisis(data){
+ let nilai=data.map(d=>Number(d.nilai)).filter(n=>Number.isFinite(n));
+ document.getElementById('observasi').textContent=nilai.length;
+ if(nilai.length===0){['rataRata','maksimum','minimum'].forEach(id=>document.getElementById(id).textContent='—');document.getElementById('provMaks').textContent='Belum tersedia';document.getElementById('provMin').textContent='Belum tersedia';return;}
+ let total=0;for(let i=0;i<nilai.length;i++){total+=nilai[i];}
+ let rata=total/nilai.length;
+ let maks=data.reduce((a,b)=>Number(a.nilai)>Number(b.nilai)?a:b);
+ let min=data.reduce((a,b)=>Number(a.nilai)<Number(b.nilai)?a:b);
+ document.getElementById('rataRata').textContent=rata.toLocaleString('id-ID',{maximumFractionDigits:2});
+ document.getElementById('maksimum').textContent=Number(maks.nilai).toLocaleString('id-ID');
+ document.getElementById('minimum').textContent=Number(min.nilai).toLocaleString('id-ID');
+ document.getElementById('provMaks').textContent=maks.provinsi;
+ document.getElementById('provMin').textContent=min.provinsi;
+}
+function buatGrafik(data){
+ let pilihan=data.filter(d=>d.kategori==='penyakit').slice(0,15);
+ if(chartProvinsi)chartProvinsi.destroy();
+ if(chartKategori)chartKategori.destroy();
+ chartProvinsi=new Chart(document.getElementById('grafikProvinsi'),{type:'bar',data:{labels:pilihan.map(d=>d.provinsi),datasets:[{label:'Nilai indikator',data:pilihan.map(d=>Number(d.nilai)),backgroundColor:'#2868bd'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+ let kategori=['penyakit','fasilitas','gizi'];
+ chartKategori=new Chart(document.getElementById('grafikKategori'),{type:'doughnut',data:{labels:kategori,datasets:[{data:kategori.map(k=>data.filter(d=>d.kategori===k).length),backgroundColor:['#2868bd','#19a28a','#e5a93d']}]},options:{responsive:true,maintainAspectRatio:false}});
+}
+function aman(teks){return String(teks??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+async function sambungkanSupabase(){
+ let url=document.getElementById('supabaseUrl').value.trim();
+ let key=document.getElementById('supabaseKey').value.trim();
+ if(!url||!key){document.getElementById('pesanAdmin').textContent='Masukkan Project URL dan anon/public key.';return;}
+ try{
+  supabaseClient=window.supabase.createClient(url,key);
+  document.getElementById('statusKoneksi').textContent='Supabase siap digunakan';
+  document.getElementById('pesanAdmin').textContent='Client Supabase berhasil dibuat. Pastikan schema dan RLS sudah diterapkan.';
+  await ambilDataOnline();
+ }catch(e){document.getElementById('pesanAdmin').textContent='Koneksi gagal: '+e.message;}
+}
+async function ambilDataOnline(){
+ if(!supabaseClient)return;
+ // Memerlukan view health_statistics_view sesuai schema.sql proyek.
+ let {data,error}=await supabaseClient.from('health_statistics_view').select('*');
+ if(error){document.getElementById('pesanAdmin').textContent='Query gagal: '+error.message+' | Pastikan schema database sudah dibuat.';return;}
+ dataKesehatan=(data||[]).map(d=>({provinsi:d.province_name,kategori:d.category,indikator:d.indicator_name,nilai:Number(d.value),satuan:d.unit,tahun:Number(d.year),sumber:d.source_name,url:d.source_url}));
+ isiPilihanProvinsi();terapkanFilter();
+ document.getElementById('pesanAdmin').textContent='Data berhasil dimuat dari Supabase.';
+}
+function isiPilihanProvinsi(){
+ let nama=[...new Set(dataKesehatan.map(d=>d.provinsi))].sort();
+ document.getElementById('provinsi').innerHTML='<option value="">Seluruh Indonesia</option>'+nama.map(n=>'<option value="'+aman(n)+'">'+aman(n)+'</option>').join('');
+}
+async function loginAdmin(){
+ if(!supabaseClient){alert('Hubungkan Supabase terlebih dahulu.');return;}
+ let email=document.getElementById('emailAdmin').value;
+ let password=document.getElementById('passwordAdmin').value;
+ let {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+ if(error){alert('Login gagal: '+error.message);return;}
+ userAdmin=data.user;alert('Login berhasil sebagai '+data.user.email);
+}
+async function logoutAdmin(){
+ if(supabaseClient){await supabaseClient.auth.signOut();userAdmin=null;alert('Anda telah logout.');}
+}
+async function simpanData(){
+ if(!supabaseClient||!userAdmin){alert('Login admin diperlukan sebelum menyimpan data.');return;}
+ let namaProv=document.getElementById('inputProvinsi').value.trim();
+ let kategori=document.getElementById('inputKategori').value;
+ let indikator=document.getElementById('inputIndikator').value.trim();
+ let nilai=Number(document.getElementById('inputNilai').value);
+ let satuan=document.getElementById('inputSatuan').value.trim();
+ let tahun=Number(document.getElementById('inputTahun').value);
+ let sumber=document.getElementById('inputSumber').value.trim();
+ let url=document.getElementById('inputUrl').value.trim();
+ alert('Form admin siap. Untuk menyimpan, tabel referensi provinsi, indikator, sumber, dan fungsi RPC harus disiapkan sesuai schema.sql pada paket proyek. Jangan memasukkan data sebelum sumbernya diverifikasi.');
+}
+document.getElementById('tahun').addEventListener('change',terapkanFilter);
+document.getElementById('provinsi').addEventListener('change',terapkanFilter);
+document.getElementById('kategori').addEventListener('change',terapkanFilter);
+tampilkanDashboard([],2025);
+</script>
+</body>
+</html>
